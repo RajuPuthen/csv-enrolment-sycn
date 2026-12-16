@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Models\Enrolment;
+use Closure;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,11 +35,12 @@ class EnrolmentImportApplier
 
     /**
      * @param  iterable<array{line: int, values?: array<string, mixed>, validation_error?: string|null}>  $rows
+     * @param  Closure(array{line: int, action: string, reason: string, values: array<string, string|null>, validation_error: string|null}): void|null  $onResult
      * @return array{created: int, updated: int, unchanged: int, skipped: int, conflicts: int}
      */
-    public function apply(iterable $rows): array
+    public function apply(iterable $rows, ?Closure $onResult = null): array
     {
-        return DB::transaction(function () use ($rows): array {
+        return DB::transaction(function () use ($rows, $onResult): array {
             $this->acquireImportLock();
             $sourceRowsTable = 'enrolment_import_source_'.bin2hex(random_bytes(8));
 
@@ -65,6 +67,10 @@ class EnrolmentImportApplier
             $canReconcileSource = true;
 
             foreach ($this->preview->previewDetailed($rows) as $result) {
+                if ($onResult !== null) {
+                    $onResult($result);
+                }
+
                 if ($result['validation_error'] !== null) {
                     $canReconcileSource = false;
                 } else {

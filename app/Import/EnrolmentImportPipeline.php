@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import;
 
+use Closure;
 use Generator;
 
 class EnrolmentImportPipeline
@@ -26,9 +27,9 @@ class EnrolmentImportPipeline
     /**
      * @return array{created: int, updated: int, unchanged: int, skipped: int, conflicts: int}
      */
-    public function applyFile(string $path): array
+    public function applyFile(string $path, ?Closure $onResult = null): array
     {
-        return $this->applier->apply($this->validatedRows($path));
+        return $this->applier->apply($this->validatedRows($path), $onResult);
     }
 
     /**

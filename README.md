@@ -38,11 +38,26 @@ Use the PHP container so commands run with PHP 8.4 and the PostgreSQL driver:
 docker compose exec api php artisan test
 ```
 
+## Import enrolments from the CLI
+
+From the repository root, use the PHP container:
+
+```sh
+docker compose exec api php bin/sync create-schema
+docker compose exec api php bin/sync import --file starter/enrolment-sync/sample/enrolments_sample.csv --dry-run --format=json
+docker compose exec api php bin/sync import --file starter/enrolment-sync/sample/enrolments_sample.csv
+```
+
+The dry run prints one JSON object containing each CSV row's line number, action,
+and reason without changing enrolment records. Omit `--dry-run` to apply the
+import. The default output format is human-readable text; `--format=json` prints
+row classifications for both previews and completed imports.
+
 Challenge inputs and conventions are in [starter/enrolment-sync](starter/enrolment-sync/),
 including the sample CSV and the full PDF brief in its `docs/` folder.
 
 ## Current status
 
-The Laravel application and Docker development environment are initialized.
-The enrolment import CLI, API, React interface, and associated tests remain to
+The enrolment schema, streaming import core, preview/apply pipeline, and CLI are
+implemented. The HTTP API, React interface, and rejects CSV download remain to
 be implemented.
