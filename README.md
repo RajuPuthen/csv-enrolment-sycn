@@ -53,11 +53,19 @@ and reason without changing enrolment records. Omit `--dry-run` to apply the
 import. The default output format is human-readable text; `--format=json` prints
 row classifications for both previews and completed imports.
 
+## Import enrolments from the web interface
+
+Open <http://localhost:8000>, choose a CSV, and select **Preview import**. Review
+the row actions and reasons, filter the preview as needed, and explicitly apply
+the import. When there are skipped or conflicting rows, **Download rejects.csv**
+exports those original rows with their action and reason. The same file is
+uploaded for preview, apply, and rejects generation; imports are not retained
+as uploaded files on the server.
+
 Challenge inputs and conventions are in [starter/enrolment-sync](starter/enrolment-sync/),
 including the sample CSV and the full PDF brief in its `docs/` folder.
 
 ## Current status
 
-The enrolment schema, streaming import core, preview/apply pipeline, and CLI are
-implemented. The HTTP API, React interface, and rejects CSV download remain to
-be implemented.
+The enrolment schema, streaming import core, preview/apply pipeline, CLI, HTTP
+API, React interface, and rejects CSV download are implemented.

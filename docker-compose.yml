@@ -24,6 +24,7 @@ services:
     volumes:
       - .:/var/www/html
       - vendor_data:/var/www/html/vendor
+      - ./uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
     environment:
       APP_ENV: local
       DB_CONNECTION: pgsql
@@ -40,7 +41,7 @@ services:
     command:
       - sh
       - -c
-      - composer install --no-interaction && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000
+      - composer install --no-interaction && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000 --no-reload
 
   web:
     image: node:22-alpine

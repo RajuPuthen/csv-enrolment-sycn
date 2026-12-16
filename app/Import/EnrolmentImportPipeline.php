@@ -25,6 +25,14 @@ class EnrolmentImportPipeline
     }
 
     /**
+     * @return Generator<int, array{line: int, action: string, reason: string, values: array<string, string|null>, validation_error: string|null}>
+     */
+    public function previewDetailedFile(string $path): Generator
+    {
+        return $this->preview->previewDetailed($this->validatedRows($path));
+    }
+
+    /**
      * @return array{created: int, updated: int, unchanged: int, skipped: int, conflicts: int}
      */
     public function applyFile(string $path, ?Closure $onResult = null): array
