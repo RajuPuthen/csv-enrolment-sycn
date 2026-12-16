@@ -36,6 +36,8 @@ class EnrolmentDiffPreview
      */
     private const VALIDATION_REASONS = [
         'invalid_email',
+        'invalid_role',
+        'invalid_status',
         'missing_field',
         'bad_date',
         'ends_before_start',
@@ -314,7 +316,9 @@ class EnrolmentDiffPreview
 
     private function instant(string $value): int
     {
-        return CarbonImmutable::parse($value, 'UTC')->getTimestamp();
+        $timestamp = CarbonImmutable::parse($value, 'UTC');
+
+        return ($timestamp->getTimestamp() * 1_000_000) + (int) $timestamp->format('u');
     }
 
     /**
