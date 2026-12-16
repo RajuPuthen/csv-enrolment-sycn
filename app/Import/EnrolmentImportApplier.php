@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Models\Enrolment;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class EnrolmentImportApplier
@@ -38,6 +40,18 @@ class EnrolmentImportApplier
     {
         return DB::transaction(function () use ($rows): array {
             $this->acquireImportLock();
+            $sourceRowsTable = 'enrolment_import_source_'.bin2hex(random_bytes(8));
+
+            Schema::create($sourceRowsTable, function (Blueprint $table): void {
+                $table->temporary();
+                $table->string('email');
+                $table->string('course_code');
+                $table->string('role');
+                $table->primary(
+                    ['email', 'course_code', 'role'],
+                    'enrolment_import_source_identity_primary'
+                );
+            });
 
             $counts = [
                 'created' => 0,
@@ -47,8 +61,25 @@ class EnrolmentImportApplier
                 'conflicts' => 0,
             ];
             $upserts = [];
+            $sourceRows = [];
+            $canReconcileSource = true;
 
             foreach ($this->preview->previewDetailed($rows) as $result) {
+                if ($result['validation_error'] !== null) {
+                    $canReconcileSource = false;
+                } else {
+                    $sourceRows[] = [
+                        'email' => $result['values']['email'],
+                        'course_code' => $result['values']['course_code'],
+                        'role' => $result['values']['role'],
+                    ];
+
+                    if (count($sourceRows) === self::BATCH_SIZE) {
+                        DB::table($sourceRowsTable)->insertOrIgnore($sourceRows);
+                        $sourceRows = [];
+                    }
+                }
+
                 if ($result['action'] === 'create' || $result['action'] === 'update') {
                     $values = $this->validatedValues($result['values'], $result['line']);
                     $values['source_present'] = true;
@@ -73,12 +104,39 @@ class EnrolmentImportApplier
                 }
             }
 
+            if ($sourceRows !== []) {
+                DB::table($sourceRowsTable)->insertOrIgnore($sourceRows);
+            }
+
             if ($upserts !== []) {
                 $this->upsert($upserts);
             }
 
+            if ($canReconcileSource) {
+                $this->markMissingSourceRowsAbsent($sourceRowsTable);
+            }
+
+            Schema::dropIfExists($sourceRowsTable);
+
             return $counts;
         });
+    }
+
+    private function markMissingSourceRowsAbsent(string $sourceRowsTable): void
+    {
+        DB::table('enrolments')
+            ->where('source_present', true)
+            ->whereNotExists(function ($query) use ($sourceRowsTable): void {
+                $query->selectRaw('1')
+                    ->from($sourceRowsTable.' as source_rows')
+                    ->whereColumn('source_rows.email', 'enrolments.email')
+                    ->whereColumn('source_rows.course_code', 'enrolments.course_code')
+                    ->whereColumn('source_rows.role', 'enrolments.role');
+            })
+            ->update([
+                'source_present' => false,
+                'updated_at' => now(),
+            ]);
     }
 
     /**

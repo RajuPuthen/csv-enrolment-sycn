@@ -48,7 +48,7 @@ class EnrolmentImportApplierTest extends TestCase
         $this->assertDatabaseCount('enrolments', 1);
     }
 
-    public function test_it_updates_newer_rows_rejects_stale_rows_and_preserves_unmentioned_records(): void
+    public function test_it_updates_newer_rows_rejects_stale_rows_and_flags_unmentioned_records_absent(): void
     {
         Enrolment::factory()->create($this->values([
             'email' => 'update@example.test',
@@ -89,11 +89,34 @@ class EnrolmentImportApplierTest extends TestCase
         $this->assertDatabaseHas('enrolments', [
             'email' => 'stale@example.test',
             'source_updated_at' => '2026-02-12 08:00:00',
+            'source_present' => true,
         ]);
         $this->assertDatabaseHas('enrolments', [
             'email' => 'unmentioned@example.test',
+            'source_present' => false,
         ]);
         $this->assertDatabaseCount('enrolments', 3);
+    }
+
+    public function test_it_does_not_flag_rows_absent_when_the_input_contains_validation_errors(): void
+    {
+        Enrolment::factory()->create($this->values([
+            'email' => 'not-in-file@example.test',
+        ]));
+
+        $result = app(EnrolmentImportApplier::class)->apply([
+            [
+                'line' => 1,
+                'validation_error' => 'invalid_email',
+            ],
+        ]);
+
+        $this->assertSame(1, $result['skipped']);
+        $this->assertDatabaseHas('enrolments', [
+            'email' => 'not-in-file@example.test',
+            'source_present' => true,
+        ]);
+        $this->assertDatabaseCount('enrolments', 1);
     }
 
     public function test_it_reactivates_source_absent_rows_without_deleting_them(): void
@@ -134,6 +157,7 @@ class EnrolmentImportApplierTest extends TestCase
                         'status' => 'active',
                         'source_updated_at' => '2026-02-11T08:00:00+00:00',
                     ],
+                    'validation_error' => null,
                 ];
             }
 

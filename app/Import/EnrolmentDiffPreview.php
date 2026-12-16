@@ -60,7 +60,7 @@ class EnrolmentDiffPreview
 
     /**
      * @param  iterable<array{line: int, values?: array<string, mixed>, validation_error?: string|null}>  $rows
-     * @return Generator<int, array{line: int, action: string, reason: string, values: array<string, string|null>}>
+     * @return Generator<int, array{line: int, action: string, reason: string, values: array<string, string|null>, validation_error: string|null}>
      */
     public function previewDetailed(iterable $rows): Generator
     {
@@ -262,7 +262,7 @@ class EnrolmentDiffPreview
     }
 
     /**
-     * @return array{line: int, action: string, reason: string}
+     * @return array{line: int, action: string, reason: string, validation_error: string|null}
      */
     private function classify(object $row): array
     {
@@ -322,7 +322,7 @@ class EnrolmentDiffPreview
     }
 
     /**
-     * @return array{line: int, action: string, reason: string, values: array<string, string|null>}
+     * @return array{line: int, action: string, reason: string, values: array<string, string|null>, validation_error: string|null}
      */
     private function result(object $row, string $action, string $reason): array
     {
@@ -337,6 +337,7 @@ class EnrolmentDiffPreview
             'action' => $action,
             'reason' => $reason,
             'values' => $values,
+            'validation_error' => $row->validation_error,
         ];
     }
 }
