@@ -22,8 +22,9 @@ The default pgAdmin login is `admin@example.com` / `admin1234`. Add a server
 connection in pgAdmin using host `db`, port `5432`, and the configured database
 credentials. These defaults are for local development only.
 
-Database and pgAdmin settings are configurable with `DB_USER`, `DB_PASSWORD`,
-`DB_NAME`, `PGADMIN_EMAIL`, and `PGADMIN_PASSWORD` in the root `.env` file.
+Database and pgAdmin settings are configurable with `DB_USERNAME`,
+`DB_PASSWORD`, `DB_DATABASE`, `PGADMIN_EMAIL`, and `PGADMIN_PASSWORD` in the
+root `.env` file.
 Laravel's `.env.example` also includes host-based connection settings
 (`DB_HOST=127.0.0.1`) for running PHP outside Docker.
 
@@ -61,6 +62,8 @@ the import. When there are skipped or conflicting rows, **Download rejects.csv**
 exports those original rows with their action and reason. The same file is
 uploaded for preview, apply, and rejects generation; imports are not retained
 as uploaded files on the server.
+
+![Enrolment Sync web interface](public/enrolment-import-screenshot.png)
 
 Challenge inputs and conventions are in [starter/enrolment-sync](starter/enrolment-sync/),
 including the sample CSV and the full PDF brief in its `docs/` folder.
